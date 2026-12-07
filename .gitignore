@@ -1,0 +1,7 @@
+env.py
+.venv
+__pycache__
+.vscode
+.code
+models
+models
