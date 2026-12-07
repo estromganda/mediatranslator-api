@@ -150,7 +150,7 @@ class ServiceHandler:
             self.update_task_status(task, TaskStatus.completed)
         else:
             print("Skiped audio extraction. Already exists")
-        
+
         # Perform speech-to-text transcription
         task = self.get_task(translation, TaskName.speechToText)
         output_transcription_file = os.path.join(translation_work_dir, "transcription.json")
@@ -268,10 +268,21 @@ class ServiceHandler:
         
         if task.status != TaskStatus.completed.value and not os.path.exists(final_file):
             print("Muxing audios files")
+            # Extract noce
+            noise_audio_file = os.path.join(work_dir, "noise_pist.wav")
+            if not os.path.exists(noise_audio_file):
+                print("Extract noise")
+                noise_audio_file = app_service_provider.audio_extraction_service.extract_noise(
+                    source_file=projet.source_file,
+                    output_file=noise_audio_file
+                )
+            else:
+                print("Skyped nose extraction. File exists")
             result = app_service_provider.audio_muxing_service.mux_audio(
                 segments=audio_segments,
                 video_path=projet.source_file,
-                output_file=final_file
+                output_file=final_file,
+                noise_file=noise_audio_file
             )
             if result:
                 print("Mixing media (video + audio)")

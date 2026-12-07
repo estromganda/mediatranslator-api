@@ -10,10 +10,10 @@ class AudioMuxingService:
     def __init__(self):
         pass
 
-    def mux_audio(self, segments: list[AudioSegment], video_path: str, output_file: str, original_volume:float=0.002):
+    def mux_audio(self, segments: list[AudioSegment], video_path: str, output_file: str, noise_file:str|None=None, noise_volume: float=0.3):
 
         inputs:list[str] = ["-i", video_path]
-        filters:list[str] = [f"[0:a]volume={original_volume}[original]"]
+        filters:list[str] = []
 
         for i, segment in enumerate(segments):
             inputs.extend(["-i", segment.audio_file])
@@ -29,18 +29,33 @@ class AudioMuxingService:
         audio_inputs = "".join(
             f"[a{i}]" for i in range(len(segments))
         )
-        filters.append(
-            f"{audio_inputs}"
-            f"amix=inputs={len(segments)}:"
-            f"duration=longest:"
-            f"normalize=0"
-            f"[translated]"
-        )
-        filters.append(
-            "[original][translated]"
-            "amix=inputs=2:duration=longest:normalize=0"
-            "[audio]"
-        )
+        
+        mix_streams = "[original][translated]"
+        mix_count = 2
+        if noise_file is not None:
+            filters.append(
+                f"{audio_inputs}"
+                f"amix=inputs={len(segments)}:"
+                f"duration=longest:"
+                f"normalize=0"
+                f"[translated]"
+            )
+            noise_index = len(segments) + 1
+            inputs.extend(["-i", noise_file])
+            filters.append(f"[{noise_index}:a]volume={noise_volume}[noise]")
+            filters.append(
+                "[translated][noise]"
+                "amix=inputs=2:duration=longest:normalize=0"
+                "[audio]"
+            )
+        else:
+            filters.append(
+                f"{audio_inputs}"
+                f"amix=inputs={len(segments)}:"
+                f"duration=longest:"
+                f"normalize=0"
+                f"[audio]"
+            )
 
         filter_complex = ";".join(filters)
         
@@ -54,11 +69,11 @@ class AudioMuxingService:
             "-c:v", "copy",
             "-c:a", "aac",
             "-b:a", "192k",
-            # "-shortest",
             "-movflags", "+faststart",
             "-t", str(max(s.end for s in segments)),
             output_file
         ]
+
         result = subprocess.run(command, check=True)
         return result.returncode == 0
 

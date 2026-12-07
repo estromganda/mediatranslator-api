@@ -50,7 +50,29 @@ class AudioExtractionService:
         process = [subprocess.Popen(cmd) for cmd in commands]
         for p in process:
             p.wait()
-        
         return segments
+
+    def extract_noise(
+        self,
+        source_file: str,
+        output_file: str,
+        noise_reduction: float = 12.0,
+        noise_floor: float = -50.0,
+    ) -> str|None:
+        command = [
+            "ffmpeg",
+            "-y",
+            "-i", source_file,
+            "-vn",
+            "-af", f"afftdn=nr={noise_reduction}:nf={noise_floor}:om=n",
+            output_file,
+        ]
+
+        try:
+            subprocess.run(command, check=True)
+            return output_file
+        except subprocess.SubprocessError as e:
+            return None
+                
     
         
