@@ -101,6 +101,7 @@ class Table:
         cursor.execute(sql)
         connection.commit()
         cursor.close()
+        connection.close()
         print(f"\nTABLE {self.name} CREATED\n")
         return self
 
@@ -172,13 +173,12 @@ class Table:
         result = cursor.fetchall()
         columns = [d[0] for d in (cursor.description if cursor.description is not None else []) ]
         cursor.close()
+        connection.close()
         return [dict(zip(columns, row)) for row in result]
 
     
     
 class DB:
-
-    _connection: sqlite3.Connection | MySQLConnection | None = None
     dms = db_config.dms
     def __init__(self) -> None:
         pass
@@ -186,24 +186,20 @@ class DB:
 
     @staticmethod
     def get_connection() -> sqlite3.Connection | MySQLConnection:
-        if DB._connection is not None:
-            return DB._connection
-        
         if DB.dms == DatabaseManagementSystem.sqlite:
             db_name = f"api/database/{db_config.database}"
             if not db_name.endswith(".sqlite"):
                 db_name += ".sqlite"
-            DB._connection = sqlite3.connect(db_name)
-            DB._connection.execute("PRAGMA foreign_keys = ON")
+            connection = sqlite3.connect(db_name)
+            connection.execute("PRAGMA foreign_keys = ON")
         elif DB.dms in [DatabaseManagementSystem.mysql, DatabaseManagementSystem.maridb]:
             connection = MySQLConnection()
             connection.set_login(username=db_config.user, password=db_config.password)
             connection.connect(database=db_config.database);
-            DB._connection = connection
+            connection = connection
         else:
             raise RuntimeError(f"Database {db_config.dms} not support")
-
-        return DB._connection
+        return connection
 
     @staticmethod
     def execute(sql: str, args=[]):

@@ -2,7 +2,6 @@
 import json
 
 from faster_whisper import WhisperModel
-from api.models.type import TranslationModel
 from api.services.type import TaskName, TaskStatus, TranscriptedSegment, Translation
 from api.database.db import DB
 import uuid
@@ -35,8 +34,8 @@ class SpeechToTextService:
         transcripted_segments = []
         for segment in segments:
             lines.append({
-                "start": segment.start,
-                "end": segment.end,
+                "start": f"{segment.start:.3f}",
+                "end": f"{segment.end:.3f}",
                 "text": segment.text,
                 # "words": [
                 #     {"start": word.start, "end": word.end, "text": word.word} 

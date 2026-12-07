@@ -1,6 +1,5 @@
 from api.config import config
 from api.database.db import DB
-from api.models.type import TranslationModel
 from api.services.type import AudioSegment, TaskName, TaskStatus
 import subprocess
 import uuid

@@ -9,7 +9,7 @@ from api.services.type import (AudioSegment, Projet, Task, TaskName, TaskStatus,
 from api.database.db import DB
 import uuid
 from api.providers.app_service_provider import app_service_provider
-from main import app
+from api.services.tts.base import BaseTextToSpeechService
 
 
 LANG_CODES = {
@@ -48,14 +48,15 @@ class ServiceHandler:
         return (work_dir, translation_work_dir, audio_segment_directory)
 
 
-    def get_translation(self, projet: Projet, target_lang: str) -> Translation:
-        translation_data = DB.table("translations").where("projet_id", "=", projet.id).where("target_lang", "=", target_lang).get()
+    @staticmethod
+    def get_translation(projet_id: str|int, target_lang: str) -> Translation:
+        translation_data = DB.table("translations").where("projet_id", "=", str(projet_id)).where("target_lang", "=", target_lang).get()
         current_date = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         if len(translation_data) == 0:
             translation = DB.table("translations").insert({
                 "target_lang": target_lang,
                 "uuid": str(uuid.uuid4()),
-                "projet_id": projet.id,
+                "projet_id": projet_id,
                 "status": TaskStatus.padding.value,
                 "created_at": current_date,
                 "updated_at": current_date,
@@ -131,7 +132,7 @@ class ServiceHandler:
         })
     
     def translate(self, projet: Projet, target_lang: str):
-        translation = self.get_translation(projet, target_lang)
+        translation = self.get_translation(projet.id, target_lang)
         self.update_translation_status(translation, TaskStatus.running)
 
         # Create work directory for the project if it doesn't exist
@@ -140,8 +141,8 @@ class ServiceHandler:
         # Extract audio from the source file
         task = self.get_task(translation, TaskName.audioExtraction)
         output_audio_file = os.path.join(work_dir, "audio_pist.mp3")
-        print(f"Extract audio from the source file ({task.status}), {task.status != TaskStatus.completed.value} {os.path.exists(output_audio_file)}")
         if task.status != TaskStatus.completed.value and not os.path.exists(output_audio_file):
+            print(f"Extract audio from the source file ({task.status}), {task.status != TaskStatus.completed.value} {os.path.exists(output_audio_file)}")
             app_service_provider.audio_extraction_service.extract_audio(
                 input_file=projet.source_file,
                 output_file=output_audio_file,
@@ -233,7 +234,7 @@ class ServiceHandler:
         audio_segments: list[AudioSegment] = []
         not_exist_segements:list[TranscriptedSegment] = []
         for seg in translated_segments:
-            file = f"{tts_output_folder}/segment_{seg.start}_{seg.end}.wav"
+            file = BaseTextToSpeechService.get_segment_file(folder=tts_output_folder, start=seg.start, end=seg.end)
             audio_segments.append(AudioSegment(
                 audio_file=file,
                 start=seg.start,
@@ -245,6 +246,7 @@ class ServiceHandler:
             if task.status != TaskStatus.running.value:
                 self.update_task_status(task, TaskStatus.running)
             lang_code = LANG_CODES[target_lang] if target_lang in LANG_CODES else "f"
+            print("Generating tts")
             app_service_provider.text_to_speech_service.generate(
                 segments=not_exist_segements,
                 save_folder=tts_output_folder,
@@ -288,3 +290,4 @@ class ServiceHandler:
         return True
 
 
+service = ServiceHandler()

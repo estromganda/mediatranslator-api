@@ -46,6 +46,17 @@ class Projet:
         self.updated_at = updated_at
         self.translations: list[Translation] = []
 
+    @staticmethod
+    def from_dict(attr: dict):
+        return Projet(
+            id=attr["id"],
+            uuid=attr["uuid"],
+            source_file=attr["source_file"],
+            source_lang=attr["source_lang"],
+            created_at=attr["created_at"],
+            updated_at=attr["updated_at"]
+        )
+
 
 class Translation:
     def __init__(self, id: str, projet_id: str, target_lang: str, uuid: str, status: str, created_at: str, updated_at: str):

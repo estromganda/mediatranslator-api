@@ -33,7 +33,7 @@ def get_projet(projet_uuid, src_lang:str):
 
 def main():
     src_lang = "fr"
-    target_lang = "ru"
+    target_lang = "en"
     projet_uuid = f"teste_full_service"
     projet = get_projet(projet_uuid, src_lang=src_lang)
     service_handler = ServiceHandler()

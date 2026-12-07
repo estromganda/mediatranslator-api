@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from api.routes import translation
-app = FastAPI()
 
+app = FastAPI()
 app.include_router(translation.router, prefix="/api")
 
 @app.get("/")

@@ -3,7 +3,6 @@ from api.config import config
 import os
 import subprocess
 from api.database.db import DB
-from api.models.type import TaskName, TaskStatus
 from api.services.type import Task, TaskName, TaskStatus, TranscriptedSegment, Translation
 import uuid
 

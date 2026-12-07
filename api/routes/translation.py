@@ -1,73 +1,99 @@
 from api.database.db import DB
-from fastapi import UploadFile, HTTPException, status, APIRouter
+import datetime
+from fastapi import UploadFile, HTTPException, status, APIRouter, BackgroundTasks, Form, File
+from fastapi.responses import FileResponse
 from pathlib import Path
+from pydantic import BaseModel, Field
+import shutil
 import uuid
 import os
-from api.models.type import TranslationModel, TaskStatus
+from api.services.type import Projet, TaskStatus
+from api.services.service_runner import service
+from typing import Annotated
 
+
+class TranslationModel(BaseModel):
+    id: int|None = None
+    source_file: str|UploadFile
+    source_lang: str = Field(..., min_length=2, max_length=5)
+    target_lang: str = Field(..., min_length=2, max_length=5)
+
+
+class TranslationTaskModel(BaseModel):
+    id: int|None = None
+    uuid: str | None = None
+    name: str
+    progression: int
+    status: TaskStatus
+    translation_id: int
+
+    
 router = APIRouter(
-    prefix="/translation",
+    prefix="/translate",
     tags=["Translation"],
     dependencies=[]
 )
 
-async def save_uploadfile(file: UploadFile) -> Path:
-    dest_path = Path(f"storage/private{uuid.uuid8()}.{Path(file.filename if file.filename is not None else '').suffix}")
+async def save_uploadfile(file: UploadFile, projet_uuid) -> str|None:
+    projet_folder = f"storage/private/projets/{projet_uuid}"
+    ext = Path(file.filename if file.filename is not None else 'mp4').suffix
+    str_path = f"{projet_folder}/input{ext}"
+    dest_path = Path(str_path)
     ALLOWED_VIDEO_EXTENSIONS = [".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v"]
     content_type = f"{file.content_type}"
-    if dest_path.suffix.lower() not in ALLOWED_VIDEO_EXTENSIONS or content_type.startswith("video"):
+    if ext not in ALLOWED_VIDEO_EXTENSIONS and not content_type.startswith("video"):
         raise HTTPException(
             status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
-            detail=f"file {content_type} not support"
+            detail=f"file {dest_path}({content_type}) not support"
         )
     try:
+        if not os.path.exists(projet_folder):
+            os.makedirs(projet_folder)
         max_upload_size = int(os.getenv("MAX_UPLOAD_SIZE", 1024 * 1024 * 10))
         with dest_path.open("wb") as dest_file:
             file_size = 0
             while chunk := await file.read(1024 * 1024):
                 file_size += len(chunk)
-    
                 if file_size > max_upload_size:
                     raise HTTPException(
                         status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                         detail=f"file too long"
                     )
                 dest_file.write(chunk)
-    except:
-        raise
+    except HTTPException as e:
+        raise e
+    except Exception as e:
+        print(f"Error: {e}")
+        return None
     finally:
         await file.close()
-    return dest_path
+    return str_path
 
-@router.get("")
-async def translate(item: TranslationModel):
-    file_path = None
+
+@router.post("")
+async def translate(item: Annotated[TranslationModel, Form()], background_tasks: BackgroundTasks):
     file = item.source_file
-    if isinstance(file, UploadFile):
-        file = await save_uploadfile(file=file)
-        item.source_file = file.name      
-
-    item.uuid = str(uuid.uuid8())
-    projet = DB.table("projet").insert({
-        "uuid": item.uuid,
+    projet_uuid = str(uuid.uuid4().hex)
+    if not isinstance(file, str):
+        file = await save_uploadfile(file=file, projet_uuid=projet_uuid)
+        if file is None:
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Error file") 
+        item.source_file = file
+    current_date = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    projet_data = DB.table("projets").insert({
+        "uuid": projet_uuid,
         "source_file": str(item.source_file),
-        "status": TaskStatus.padding.value
+        "source_lang": item.source_lang,
+        "status": TaskStatus.padding.value,
+        "created_at": current_date,
+        "updated_at": current_date,
     })
-    ls_translation = []
-    for lang in item.targets_languages:
-        row = DB.table("translations").insert({
-            "target_lang": lang,
-            "uuid": item.uuid,
-            "projet_id": projet["id"],
-            "status": TaskStatus.padding.value
-        })
-        if isinstance(row["id"], int):
-            item.id = row["id"]
-        item.status = TaskStatus.padding
-        ls_translation.append(row)
-        # TO DO: Add bg task
-    projet["translations"] = ls_translation
-    return projet
+    translation = service.get_translation(projet_data["id"], target_lang=item.target_lang)
+    projet_data["translations"] = [translation]
+    projet = Projet.from_dict(projet_data)
+    # Run translation in baskground
+    background_tasks.add_task(service.translate, projet=projet, target_lang=item.target_lang)
+    return projet_data
 
 
 @router.post("/{translation_id}/translate-to/{lang}")
@@ -121,3 +147,18 @@ async def get_task(translation_id: int, task_uuid: str):
         )
     return tasks[0]
 
+@router.get("/{translation_uuid}/download")
+async def get_file(translation_id: int):
+    translations = DB.table("translations").where("translation_uuid", "=", translation_id).get()
+    if not translations:
+        raise HTTPException(status_code=404, detail="File not found")
+    translation = translations[0]
+    projets = DB.table("projets").where("id", "=", translation["projet_id"]).get()
+    file_name = f"storage/private/projets/{projets[0]["uuid"]}/translation_{translation["target_lang"]}/final.mp4"
+    if not os.path.exists(file_name):
+        raise HTTPException(status_code=404, detail="File not found")
+    return FileResponse(
+        path=file_name,
+        media_type="audio/mpeg",
+        filename=f"{projets[0]["uuid"]}.mp4",
+    )
