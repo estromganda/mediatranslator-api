@@ -2,7 +2,6 @@ import datetime
 from api.services.service_runner import ServiceHandler
 from api.database.db import DB
 from api.services.type import Projet
-from kokoro.pipeline import ALIASES, LANG_CODES
 
 def get_projet(projet_uuid, src_lang:str):
     source_file = "tests/assets/video.mp4"

@@ -1,10 +1,9 @@
 import logging
-from api.config import config
+from api.config.config import Config
 import os
 import subprocess
 from api.database.db import DB
 from api.services.type import Task, TaskName, TaskStatus, TranscriptedSegment, Translation
-import uuid
 
 logger = logging.getLogger(__name__)
 
@@ -15,7 +14,7 @@ class AudioExtractionService:
     def extract_audio(self, input_file: str, output_file) -> bool:
         
         commande = [
-            config.ffmpeg, "-y", "-vn", "-i", input_file, output_file
+            Config.ffmpeg, "-y", "-vn", "-i", input_file, output_file
         ]
         try:
             result = subprocess.run(
@@ -38,7 +37,7 @@ class AudioExtractionService:
             file = f"{folder}/seg_{start}_{end}.wav"
             if not os.path.exists(file):
                 commands.append([
-                    config.ffmpeg,
+                    Config.ffmpeg,
                     "-y",
                     "-i", audio_file,
                     "-ss", start,

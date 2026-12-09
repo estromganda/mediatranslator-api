@@ -1,6 +1,6 @@
 from api.database.db import DB
 
-def create_database():
+def create_database(verbose: bool=True):
     table = DB.table("projets")
     table.primary_key("id")
     table.add_string("source_file", size=256)
@@ -9,7 +9,7 @@ def create_database():
     table.add_string("status", size=32)
     table.add_string("created_at", default="NULL", nullable=True)
     table.add_string("updated_at", default="NULL", nullable=True)
-    table.create()
+    table.create(verbose=verbose)
 
     table = DB.table("translations")
     table.primary_key("id")
@@ -20,7 +20,7 @@ def create_database():
     table.foreign_key(colum="projet_id", references="id", on="projets")
     table.add_string("created_at", default="NULL", nullable=True)
     table.add_string("updated_at", default="NULL", nullable=True)
-    table.create()
+    table.create(verbose=verbose)
 
     table = DB.table("translation_tasks")
     table.primary_key("id")
@@ -32,11 +32,12 @@ def create_database():
     table.foreign_key(colum="translation_id", references="id", on="translations")
     table.add_string("created_at", default="NULL", nullable=True)
     table.add_string("updated_at", default="NULL", nullable=True)
-    table.create()
+    table.create(verbose=verbose)
 
 
 def main():
-    create_database()
+    create_database(verbose=True)
+    print("Tables created")
     
 if __name__ == "__main__":
     main()

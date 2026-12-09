@@ -1,11 +1,11 @@
-import api.config.config as config
+from api.config.config import Config
 from api.services.audio_extraction_service import AudioExtractionService
 from api.services.speech_to_text_service import SpeechToTextService
 from api.services.tts.base import BaseTextToSpeechService
 from api.services.translate_service import TranslateService
 from api.services.audio_muxing_service import AudioMuxingService
 from api.services.tts.kokoro_service import KokoroService
-from api.services.tts.Vox_cpm_service import VoxCpmService
+from api.services.tts.vox_cpm_service import VoxCpmService
 
 class AppServiceProvider:
     def __init__(self): 
@@ -14,7 +14,7 @@ class AppServiceProvider:
     @property
     def text_to_speech_service(self) -> BaseTextToSpeechService:
         if "text_to_speech" not in self.service:
-            if config.tts_model == "kokoro":
+            if Config.tts_model == "kokoro":
                 self.service["text_to_speech"] = KokoroService()
             else:
                 self.service["text_to_speech"] = VoxCpmService()

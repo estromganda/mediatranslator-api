@@ -4,10 +4,8 @@ from mysql.connector.pooling import PooledMySQLConnection
 from mysql.connector.abstracts import MySQLConnectionAbstract
 import mysql.connector as mysql
 import sqlite3
-from api.config.config import database
-from api.config import config as db_config
+from api.config.config import Config, DatabaseManagementSystem
 import logging
-DatabaseManagementSystem = db_config.DatabaseManagementSystem
 
 
 class Table:
@@ -77,8 +75,9 @@ class Table:
             self._colums[colum] = col
     
 
-    def create(self):
-        print(f"CREATING TABLE {self.name}\n")
+    def create(self, verbose=True):
+        if verbose:
+            print(f"CREATING TABLE {self.name}\n")
         sql = f"CREATE TABLE IF NOT EXISTS {self.name}("
         ls_columns = []
         ls_fksql = []
@@ -97,12 +96,10 @@ class Table:
             sql += "\n)"
         connection = DB.get_connection()
         cursor = connection.cursor()
-        print(f"Sql: {sql}")
         cursor.execute(sql)
         connection.commit()
         cursor.close()
         connection.close()
-        print(f"\nTABLE {self.name} CREATED\n")
         return self
 
 
@@ -179,7 +176,7 @@ class Table:
     
     
 class DB:
-    dms = db_config.dms
+    dms = Config.dms
     def __init__(self) -> None:
         pass
 
@@ -187,18 +184,15 @@ class DB:
     @staticmethod
     def get_connection() -> sqlite3.Connection | MySQLConnection:
         if DB.dms == DatabaseManagementSystem.sqlite:
-            db_name = f"api/database/{db_config.database}"
-            if not db_name.endswith(".sqlite"):
-                db_name += ".sqlite"
-            connection = sqlite3.connect(db_name)
+            connection = sqlite3.connect(Config.database)
             connection.execute("PRAGMA foreign_keys = ON")
         elif DB.dms in [DatabaseManagementSystem.mysql, DatabaseManagementSystem.maridb]:
             connection = MySQLConnection()
-            connection.set_login(username=db_config.user, password=db_config.password)
-            connection.connect(database=db_config.database);
+            connection.set_login(username=Config.user, password=Config.password)
+            connection.connect(database=Config.database);
             connection = connection
         else:
-            raise RuntimeError(f"Database {db_config.dms} not support")
+            raise RuntimeError(f"Database {Config.dms} not support")
         return connection
 
     @staticmethod

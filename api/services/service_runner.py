@@ -1,4 +1,4 @@
-import api.config.config as config
+from api.config.config import Config
 from asyncio import tasks
 import datetime
 import json
@@ -34,7 +34,7 @@ class ServiceHandler:
 
     def create_work_directory(self, projet: Projet, translation: Translation):
         # Create work directory for the project if it doesn't exist
-        work_dir = f"storage/private/projets/{projet.uuid}"
+        work_dir = os.path.join(Config.projet_directory, projet.uuid)
         translation_work_dir = os.path.join(work_dir, f"translation_{translation.target_lang}")
         audio_segment_directory = os.path.join(work_dir, f"audio_seg")
 
@@ -182,7 +182,7 @@ class ServiceHandler:
                     ) for segment_data in transcripted_segments_data
                 ]
         # Cut audio according transcripted segments
-        if config.tts_model == config.tts_cmp_model_name:
+        if Config.tts_model == Config.tts_cmp_model_name:
             print("Chunking audio")
             app_service_provider.audio_extraction_service.extract_chuncks(
                 audio_file=output_audio_file,

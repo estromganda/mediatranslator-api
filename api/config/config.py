@@ -9,22 +9,24 @@ class DatabaseManagementSystem(StrEnum):
 
 load_dotenv(".env")
 
-dms = DatabaseManagementSystem.sqlite
+class Config:
+    dms = DatabaseManagementSystem.sqlite
 
-if os.getenv("DMS") == "mariadb":
-    dms = DatabaseManagementSystem.maridb
+    if os.getenv("DMS") == "mariadb":
+        dms = DatabaseManagementSystem.maridb
 
-if os.getenv("DMS") == "mysql":
-    dms = DatabaseManagementSystem.mysql
+    if os.getenv("DMS") == "mysql":
+        dms = DatabaseManagementSystem.mysql
 
-database = os.getenv("DATABASE", "")
-host = os.getenv("HOST", "localhost")
-port = os.getenv("DB_HOST", 3306)
-user = os.getenv("DB_USER", "roor")
-password = os.getenv("DB_PASSWORD")
+    database = os.getenv("DATABASE", "database.sqlite")
+    host = os.getenv("HOST", "localhost")
+    port = os.getenv("DB_HOST", 3306)
+    user = os.getenv("DB_USER", "roor")
+    password = os.getenv("DB_PASSWORD")
 
-ffmpeg = os.getenv("FFMPEG", "ffmpeg")
-tts_cmp_model_name = "cpm"
-tts_kokoro_model_name = "kokoro"
-tts_model = os.getenv("TTS_MODEL", tts_kokoro_model_name)
-cpm_model = os.getenv("CPM_MODEL", "openbmb/VoxCPM2")
+    ffmpeg = os.getenv("FFMPEG", "ffmpeg")
+    tts_cmp_model_name = "cpm"
+    tts_kokoro_model_name = "kokoro"
+    tts_model = os.getenv("TTS_MODEL", tts_kokoro_model_name)
+    cpm_model = os.getenv("CPM_MODEL", "openbmb/VoxCPM2")
+    projet_directory = "storage/private/projets"

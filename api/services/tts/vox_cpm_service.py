@@ -1,7 +1,6 @@
-import api.config.config as config
+from api.config.config import Config
 from kokoro import KPipeline, KModel
 import soundfile as sf
-import torch
 from api.services.type import AudioSegment, TranscriptedSegment
 from api.services.tts.base import BaseTextToSpeechService
 from voxcpm import VoxCPM
@@ -17,7 +16,7 @@ class VoxCpmService(BaseTextToSpeechService):
     def get_model(self):
         if self._model is None:
             self._model = VoxCPM.from_pretrained(
-                config.cpm_model,
+                Config.cpm_model,
                 load_denoiser=False,
             )
         return self._model
