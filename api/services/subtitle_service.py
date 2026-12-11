@@ -1,6 +1,6 @@
-from api.services.type import TranscriptedSegment
+from api.services.type import TranscriptSegment
 
-class SubTitle:
+class SubTitleService:
 
     @staticmethod
     def format_timestamp(seconds: float) -> str:
@@ -19,7 +19,7 @@ class SubTitle:
 
 
 
-    def generate_src(self, segments: list[TranscriptedSegment], output_file: str):
+    def generate_srt(self, segments: list[TranscriptSegment], output_file: str):
         with open(output_file, "w", encoding="utf-8") as file:
             for index, seg in enumerate(segments, start=1):
 

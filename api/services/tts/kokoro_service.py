@@ -1,7 +1,7 @@
 from kokoro import KPipeline, KModel
 import soundfile as sf
 import torch
-from api.services.type import AudioSegment, TranscriptedSegment
+from api.services.type import AudioSegment, TranscriptSegment
 from api.services.tts.base import BaseTextToSpeechService
 
 
@@ -23,7 +23,7 @@ class KokoroService(BaseTextToSpeechService):
         return self._pipeline
 
 
-    def generate_audio(self, segments: list[TranscriptedSegment], lang_code="f", speed: float = 1.0, save_folder: str | None = None) -> list[AudioSegment]:
+    def generate_audio(self, segments: list[TranscriptSegment], reference_segements: list[TranscriptSegment] | None=None, lang_code="f", speed: float = 1.0, save_folder: str | None = None) -> list[AudioSegment]:
         pipeline = self.get_pipeline(lang_code)
         generator = pipeline(
             [segment.text for segment in segments],

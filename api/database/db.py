@@ -1,11 +1,6 @@
-from enum import StrEnum
 from mysql.connector import MySQLConnection
-from mysql.connector.pooling import PooledMySQLConnection
-from mysql.connector.abstracts import MySQLConnectionAbstract
-import mysql.connector as mysql
 import sqlite3
 from api.config.config import Config, DatabaseManagementSystem
-import logging
 
 
 class Table:
@@ -141,12 +136,12 @@ class Table:
         cursor.close()
         return dict(result) if result else None # type: ignore
 
-    def where(self, colum: str, operator: str, value, first_sep: str|None=None, secon_sep: str|None=None) -> Table:
+    def where(self, colum: str, operator: str, value, first_sep: str|None=None, second_sep: str | None=None) -> Table:
         ls_sep = ["(", ")", None]
-        assert first_sep in ls_sep and secon_sep in ls_sep
+        assert first_sep in ls_sep and second_sep in ls_sep
         self._wheres[colum] = {
             Table.FIRST_SEPARATOR: first_sep,
-            Table.SECOND_SEPARATOR: secon_sep,
+            Table.SECOND_SEPARATOR: second_sep,
             Table.VALUE: value
         }
         return self

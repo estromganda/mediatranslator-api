@@ -1,8 +1,8 @@
-from api.services.type import AudioSegment, TranscriptedSegment
+from api.services.type import AudioSegment, TranscriptSegment
 
 class BaseTextToSpeechService:
 
-    def generate(self, segments: list[TranscriptedSegment], lang_code="f", speed: float = 1.0, save_folder: str | None = None) -> list[AudioSegment]:
+    def generate(self, segments: list[TranscriptSegment], lang_code="f", speed: float = 1.0, save_folder: str | None = None) -> list[AudioSegment]:
         raise RuntimeError("Method not implemented")
 
     @staticmethod

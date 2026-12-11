@@ -1,7 +1,7 @@
 from api.database.db import DB
 
 def create_database(verbose: bool=True):
-    table = DB.table("projets")
+    table = DB.table("projects")
     table.primary_key("id")
     table.add_string("source_file", size=256)
     table.add_string("source_lang", size=256)
@@ -16,8 +16,8 @@ def create_database(verbose: bool=True):
     table.add_string("target_lang", size=256)
     table.add_string("uuid", size=256)
     table.add_string("status", size=32)
-    table.add_int(name="projet_id")
-    table.foreign_key(colum="projet_id", references="id", on="projets")
+    table.add_int(name="project_id")
+    table.foreign_key(colum="project_id", references="id", on="projects")
     table.add_string("created_at", default="NULL", nullable=True)
     table.add_string("updated_at", default="NULL", nullable=True)
     table.create(verbose=verbose)

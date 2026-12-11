@@ -7,5 +7,5 @@ app.include_router(translation.router, prefix="/api")
 @app.get("/")
 async def home():
     return {
-        "message": "Mediatranlator api",
+        "message": "Media translator api",
     }

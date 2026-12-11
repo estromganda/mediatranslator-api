@@ -7,7 +7,7 @@ class DatabaseManagementSystem(StrEnum):
     maridb = "mariadb"
     mysql = "mysql"
 
-load_dotenv(".env")
+load_dotenv(".env", override=True)
 
 class Config:
     dms = DatabaseManagementSystem.sqlite
@@ -25,8 +25,17 @@ class Config:
     password = os.getenv("DB_PASSWORD")
 
     ffmpeg = os.getenv("FFMPEG", "ffmpeg")
+    # TTS
     tts_cmp_model_name = "cpm"
+    tts_compute_type = os.getenv("TTS_COMPUTE_TYPE", "float16")
+    tts_device = os.getenv("TTS_DEVICE", "auto")
     tts_kokoro_model_name = "kokoro"
     tts_model = os.getenv("TTS_MODEL", tts_kokoro_model_name)
     cpm_model = os.getenv("CPM_MODEL", "openbmb/VoxCPM2")
-    projet_directory = "storage/private/projets"
+
+    # Translator
+    transtator_model_path = os.getenv("TRANSLATION_MODEL")
+    transtator_tokenizer = os.getenv("TRANSLATION_TOKENIZER")
+    translator_device = os.getenv("TRANSLATION_DEVICE", "auto")
+    translator_compute_type = os.getenv("TRANSLATION_COMPUTE_TYPE", "int8")
+    project_directory = "storage/private/projects"

@@ -10,11 +10,11 @@ class AudioMuxingService:
     def __init__(self):
         pass
 
-    def mux_audio(self, segments: list[AudioSegment], video_path: str, output_file: str, noise_file:str|None=None, noise_volume: float=0.3):
+    def mux_audio(self, segments: list[AudioSegment], video_path: str, output_file: str, subtitle_file: str|None=None, no_vocal_file:str|None=None):
 
         inputs:list[str] = ["-i", video_path]
         filters:list[str] = []
-
+         
         for i, segment in enumerate(segments):
             inputs.extend(["-i", segment.audio_file])
             input_index = i + 1
@@ -30,9 +30,7 @@ class AudioMuxingService:
             f"[a{i}]" for i in range(len(segments))
         )
         
-        mix_streams = "[original][translated]"
-        mix_count = 2
-        if noise_file is not None:
+        if no_vocal_file is not None:
             filters.append(
                 f"{audio_inputs}"
                 f"amix=inputs={len(segments)}:"
@@ -40,11 +38,17 @@ class AudioMuxingService:
                 f"normalize=0"
                 f"[translated]"
             )
-            noise_index = len(segments) + 1
-            inputs.extend(["-i", noise_file])
-            filters.append(f"[{noise_index}:a]volume={noise_volume}[noise]")
+            no_vocal_index = len(segments) + 1
+            inputs.extend(["-i", no_vocal_file])
+            
             filters.append(
-                "[translated][noise]"
+                f"[{no_vocal_index}:a]"
+                f"aresample=async=1"
+                f"[novocal]"
+            )
+
+            filters.append(
+                "[translated][novocal]"
                 "amix=inputs=2:duration=longest:normalize=0"
                 "[audio]"
             )
@@ -57,8 +61,19 @@ class AudioMuxingService:
                 f"[audio]"
             )
 
+        subtitle_index = None
+        subtitle_input = []
+        if subtitle_file is not None:
+            subtitle_index = len(inputs) // 2
+            inputs.extend([
+                "-i", subtitle_file
+            ])
+            subtitle_input = [
+                "-map", f"{subtitle_index}:0",
+                "-c:s", "mov_text"
+            ]
+
         filter_complex = ";".join(filters)
-        
         command = [
             "ffmpeg",
             "-y",
@@ -66,6 +81,7 @@ class AudioMuxingService:
             "-filter_complex", filter_complex,
             "-map", "0:v:0",
             "-map", "[audio]",
+            *subtitle_input,
             "-c:v", "copy",
             "-c:a", "aac",
             "-b:a", "192k",

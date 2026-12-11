@@ -6,6 +6,7 @@ from api.services.translate_service import TranslateService
 from api.services.audio_muxing_service import AudioMuxingService
 from api.services.tts.kokoro_service import KokoroService
 from api.services.tts.vox_cpm_service import VoxCpmService
+from api.services.subtitle_service import SubTitleService
 
 class AppServiceProvider:
     def __init__(self): 
@@ -43,5 +44,12 @@ class AppServiceProvider:
         if "audio_muxing" not in self.service:
             self.service["audio_muxing"] = AudioMuxingService()
         return self.service["audio_muxing"]
+
+    @property
+    def subtile_service(self) -> SubTitleService:
+        if "subtile_service" not in self.service:
+            self.service["subtile_service"] = SubTitleService()
+        return self.service["subtile_service"]
+    
 
 app_service_provider = AppServiceProvider()

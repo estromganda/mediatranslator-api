@@ -4,9 +4,9 @@ from enum import StrEnum
 class TaskStatus(StrEnum):
     padding = "padding"
     running = "running"
-    stoped = "stoped"
-    cancel = "canceld"
-    failed = "failled"
+    stopped = "stopped"
+    cancel = "canceled"
+    failed = "failed"
     completed = "completed"
 
 class TaskName(StrEnum):
@@ -14,18 +14,25 @@ class TaskName(StrEnum):
     speechToText = "speech_to_text"
     textToSpeech = "text_to_Speech"
     translating = "translating"
-    audioMuxing = "audio_muxing"
+    audioMixing = "audio_mixing"
 
 class WhisperVoice(StrEnum):
     ff_siwis="ff_siwis"
 
 
-class TranscriptedSegment:
-    def __init__(self, text: str, start: float, end: float, file_path:str|None=None):
+class SegmentWord:
+    def __init__(self, start: float, end:float, text: str) -> None:
+        self.start = start
+        self.end = end
+        self.text = text
+
+class TranscriptSegment:
+    def __init__(self, text: str, start: float, end: float, words: list[SegmentWord]=[], file_path:str|None=None):
         self.text = text
         self.start = start
         self.end = end
         self.file_path = file_path
+        self.words = words
 
 
 class AudioSegment:
@@ -35,7 +42,7 @@ class AudioSegment:
         self.end = end
 
 
-class Projet:
+class Project:
     def __init__(self, id: str, source_file: str, uuid: str, source_lang:str, status:str=TaskStatus.padding, created_at: str|None=None, updated_at: str|None=None):
         self.id = id
         self.source_file = source_file
@@ -48,7 +55,7 @@ class Projet:
 
     @staticmethod
     def from_dict(attr: dict):
-        return Projet(
+        return Project(
             id=attr["id"],
             uuid=attr["uuid"],
             source_file=attr["source_file"],
@@ -59,9 +66,9 @@ class Projet:
 
 
 class Translation:
-    def __init__(self, id: str, projet_id: str, target_lang: str, uuid: str, status: str, created_at: str, updated_at: str):
+    def __init__(self, id: str, project_id: str, target_lang: str, uuid: str, status: str, created_at: str, updated_at: str):
         self.id = id
-        self.projet_id = projet_id
+        self.project_id = project_id
         self.target_lang = target_lang
         self.uuid = uuid
         self.status = status
